@@ -2,6 +2,31 @@
 	
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
 
+## KITTI C 模型推理 / KITTI C inference
+
+C 组使用 PIDNet-L、DenseASPP（膨胀率 1、2、3、4）和 shuffle192 输出层。
+从 Cityscapes 权重开始，用 160 张 KITTI 和 40 张 Cityscapes 图像混合微调，
+初始学习率为 0.0003。第 172 轮在本地 40 张 KITTI 验证图上取得 19 类 mIoU 72.97%。
+该分数来自选取最佳权重时的验证集。这里提供推理代码，权重需单独提供。
+
+从仓库根目录运行。依赖 PyTorch、NumPy 和 OpenCV，已在 PyTorch 1.13.0 的 CPU 环境验证。
+将前两个路径换成 C 组原始权重和输入图片，输出路径须为尚未创建的 PNG 文件。
+
+```bash
+python -m tools.predict_kitti_c /path/to/best.pt /path/to/image.png mask.png
+```
+
+- 程序核对 C 组原始 `best.pt` 的 SHA-256，再严格加载全部 540 项参数和缓冲区。
+  文件摘要为 `7bc3926f3d9560c234193dfa64ca681119159d014be16217a4f917d3ea720bf7`。
+- 默认使用 CPU。有可用的 CUDA 环境时可添加 `--device cuda`。
+  输入宽度最多 1280，高度最多 384。归一化后向右和向下补零，输出裁回原图大小。
+- 输出为单通道 PNG，像素值是 Cityscapes 训练类别编号 0–18，按顺序对应
+  road, sidewalk, building, wall, fence, pole, traffic light, traffic sign,
+  vegetation, terrain, sky, person, rider, car, truck, bus, train, motorcycle, bicycle。
+- Python 入口为 [load_kitti_c](models/kitti_c.py)。模型保留两个辅助头，
+  `model(x)[1]` 是主分割输出。[单图工具](tools/predict_kitti_c.py) 使用双线性插值恢复分辨率。
+- 运行 `python -m unittest discover -s tests -v` 可在无权重和数据集时检查模型结构和输入处理。
+
 ## PIDNet-L accuracy ablations in this fork
 
 - [RTX 4090 training launcher](docs/pidnet-l-4090.md)
